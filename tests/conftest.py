@@ -489,3 +489,53 @@ def mock_attendees_list(mock_pre_existing_event):
     yield {"event_id": event_id, "attendees": mock_users}
 
     conn.rollback()
+
+
+@pytest.fixture(scope="function")
+def mock_user_rsvps(rsvp_table_clean):
+    conn = rsvp_table_clean["conn"]
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        # Fetch the details of the mock events that have already been inserted
+        # by the `add_test_data` fixture. RSVPs can be inserted for the
+        # `mock_valid_token` user (id 1) to each event.
+        cur.execute("SELECT * FROM events;")
+        existing_mock_events = cur.fetchall()
+        values = [(1, event["id"]) for event in existing_mock_events]
+        query = """
+            INSERT INTO rsvps (attendee_id, event_id) 
+            VALUES %s;
+            """
+        execute_values(cur, query, values)
+
+        cur.execute(
+            """
+            SELECT
+                r.event_id AS id,
+                e.title AS title,
+                e.starts_at AS starts_at,
+                e.created_at AS rsvp_date,
+                RANK() OVER (PARTITION BY attendee_id ORDER BY e.created_at ASC)
+                AS event_rank,
+                COUNT(*) OVER (PARTITION BY r.attendee_id) AS total_rsvps
+            FROM rsvps AS r
+            LEFT JOIN events AS e
+            ON r.event_id = e.id
+            WHERE attendee_id = 1
+            ORDER BY e.starts_at ASC;
+            """
+        )
+        # Date fields in `mock_rsvps` need to be converted to ISO 8601 format
+        # string to enable comparison testing in unit tests.
+        mock_rsvps = cur.fetchall()
+        mock_rsvps = [
+            {
+                **mock_rsvp,
+                "starts_at": mock_rsvp["starts_at"].isoformat(),
+                "rsvp_date": mock_rsvp["rsvp_date"].isoformat(),
+            }
+            for mock_rsvp in mock_rsvps
+        ]
+
+    yield mock_rsvps
+
+    conn.rollback()
