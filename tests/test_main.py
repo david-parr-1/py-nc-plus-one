@@ -820,3 +820,52 @@ def test_get_attendees_returns_error_401_for_expired_token(
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Token has expired"
+
+
+def test_get_user_events_returns_successfully_for_valid_user(
+    client, mock_valid_token, mock_user_rsvps
+):
+    expected_response = {"events": mock_user_rsvps}
+
+    response = client.get(
+        "/api/user/me/events", headers={"Authorization": f"Bearer {mock_valid_token}"}
+    )
+
+    assert response.status_code == 200
+    assert response.json() == expected_response
+
+
+def test_get_user_events_returns_in_start_date_asc_order(
+    client, mock_valid_token, mock_user_rsvps
+):
+    ordered_events = [event["id"] for event in mock_user_rsvps]
+
+    response = client.get(
+        "/api/user/me/events", headers={"Authorization": f"Bearer {mock_valid_token}"}
+    )
+
+    result_event_ids = [event["id"] for event in response.json()["events"]]
+
+    assert ordered_events == result_event_ids
+
+
+def test_get_user_events_returns_error_401_for_invalid_token(
+    client, mock_invalid_token
+):
+    response = client.get(
+        "/api/user/me/events", headers={"Authorization": f"Bearer {mock_invalid_token}"}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Token is invalid"
+
+
+def test_get_user_events_returns_error_401_for_expired_token(
+    client, mock_expired_token
+):
+    response = client.get(
+        "/api/user/me/events", headers={"Authorization": f"Bearer {mock_expired_token}"}
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Token has expired"

@@ -497,3 +497,33 @@ def get_attendees(conn: DBConnection, event_id: int, event: EventForOrganiser):
         attendees = cur.fetchall()
 
     return {"attendees": attendees}
+
+
+@app.get("/api/user/me/events")
+def get_user_events(conn: DBConnection, user: int = Depends(get_user_id)):
+    logger.info(
+        f"Attempting to retrieve events that have been RSVP'd to for user id: {user}..."
+    )
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(
+            """
+            SELECT
+                r.event_id AS id,
+                e.title AS title,
+                e.starts_at AS starts_at,
+                e.created_at AS rsvp_date,
+                RANK() OVER (PARTITION BY attendee_id ORDER BY e.created_at ASC)
+                AS event_rank,
+                COUNT(*) OVER (PARTITION BY r.attendee_id) AS total_rsvps
+            FROM rsvps AS r
+            LEFT JOIN events AS e
+            ON r.event_id = e.id
+            WHERE attendee_id = %s
+            ORDER BY e.starts_at ASC;
+            """,
+            (user,),
+        )
+        user_events = cur.fetchall()
+        logger.info(f"RSVP'd events retrieved successfully for user id: {user}.")
+
+    return {"events": user_events}
