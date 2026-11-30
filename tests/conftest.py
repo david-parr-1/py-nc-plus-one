@@ -524,9 +524,10 @@ def mock_user_rsvps(rsvp_table_clean):
             ORDER BY e.starts_at ASC;
             """
         )
+        mock_rsvps = cur.fetchall()
+
         # Date fields in `mock_rsvps` need to be converted to ISO 8601 format
         # string to enable comparison testing in unit tests.
-        mock_rsvps = cur.fetchall()
         mock_rsvps = [
             {
                 **mock_rsvp,
