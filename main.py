@@ -511,8 +511,8 @@ def get_user_events(conn: DBConnection, user: int = Depends(get_user_id)):
                 r.event_id AS id,
                 e.title AS title,
                 e.starts_at AS starts_at,
-                e.created_at AS rsvp_date,
-                RANK() OVER (PARTITION BY attendee_id ORDER BY e.created_at ASC)
+                r.created_at AS rsvp_date,
+                RANK() OVER (PARTITION BY attendee_id ORDER BY e.starts_at ASC)
                 AS event_rank,
                 COUNT(*) OVER (PARTITION BY r.attendee_id) AS total_rsvps
             FROM rsvps AS r

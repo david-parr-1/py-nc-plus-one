@@ -43,18 +43,18 @@ def test_get_api_events_returns_all_rows(client, mock_events, add_test_data):
             "location": "venue1",
         },
         {
-            "id": 2,
-            "title": "event2",
-            "starts_at": datetime(2026, 1, 2, 9, 0, 0, tzinfo=UTC).isoformat(),
-            "ends_at": datetime(2026, 1, 2, 17, 0, 0, tzinfo=UTC).isoformat(),
-            "location": "venue2",
-        },
-        {
             "id": 3,
             "title": "event3",
+            "starts_at": datetime(2026, 1, 2, 9, 0, 0, tzinfo=UTC).isoformat(),
+            "ends_at": datetime(2026, 1, 2, 17, 0, 0, tzinfo=UTC).isoformat(),
+            "location": "venue3",
+        },
+        {
+            "id": 2,
+            "title": "event2",
             "starts_at": datetime(2026, 1, 3, 9, 0, 0, tzinfo=UTC).isoformat(),
             "ends_at": datetime(2026, 1, 3, 17, 0, 0, tzinfo=UTC).isoformat(),
-            "location": "venue3",
+            "location": "venue2",
         },
     ]
 
@@ -97,7 +97,7 @@ def test_get_api_event_returns_correct_data_for_valid_id(client, add_test_data):
         "location": "venue1",
         "address": "1, High Street, Somewhere",
         "capacity": 500,
-        "created_at": datetime(2025, 12, 31, 12, 0, 0, tzinfo=UTC).isoformat(),
+        "created_at": datetime(2025, 12, 31, 18, 0, 0, tzinfo=UTC).isoformat(),
     }
     response = client.get("/api/events/1")
     response_payload = response.json()["event"]
@@ -823,9 +823,23 @@ def test_get_attendees_returns_error_401_for_expired_token(
 
 
 def test_get_user_events_returns_successfully_for_valid_user(
-    client, mock_valid_token, mock_user_rsvps
+    client, mock_valid_token, mock_user_rsvps, mock_rsvps_list
 ):
-    expected_response = {"events": mock_user_rsvps}
+    total_rsvps = len(mock_rsvps_list)
+    expected_rsvps = []
+    for list_item in mock_rsvps_list:
+        rsvp = {
+            "id": list_item["event_id"],
+            "title": list_item["title"],
+            "starts_at": list_item["starts_at"],
+            "rsvp_date": list_item["created_at"],
+            "event_rank": list_item["event_rank"],
+            "total_rsvps": total_rsvps,
+        }
+        expected_rsvps.append(rsvp)
+
+    sorted_rsvps = sorted(expected_rsvps, key=lambda rsvp: rsvp["starts_at"])
+    expected_response = {"events": sorted_rsvps}
 
     response = client.get(
         "/api/user/me/events", headers={"Authorization": f"Bearer {mock_valid_token}"}
@@ -836,9 +850,13 @@ def test_get_user_events_returns_successfully_for_valid_user(
 
 
 def test_get_user_events_returns_in_start_date_asc_order(
-    client, mock_valid_token, mock_user_rsvps
+    client, mock_valid_token, mock_rsvps_list, mock_user_rsvps
 ):
-    ordered_events = [event["id"] for event in mock_user_rsvps]
+    ordered_mock_rsvps = sorted(
+        mock_rsvps_list, key=lambda mock_rsvp: mock_rsvp["starts_at"]
+    )
+
+    ordered_mock_rsvp_ids = [rsvp["event_id"] for rsvp in ordered_mock_rsvps]
 
     response = client.get(
         "/api/user/me/events", headers={"Authorization": f"Bearer {mock_valid_token}"}
@@ -846,7 +864,7 @@ def test_get_user_events_returns_in_start_date_asc_order(
 
     result_event_ids = [event["id"] for event in response.json()["events"]]
 
-    assert ordered_events == result_event_ids
+    assert result_event_ids == ordered_mock_rsvp_ids
 
 
 def test_get_user_events_returns_error_401_for_invalid_token(
