@@ -527,3 +527,51 @@ def get_user_events(conn: DBConnection, user: int = Depends(get_user_id)):
         logger.info(f"RSVP'd events retrieved successfully for user id: {user}.")
 
     return {"events": user_events}
+
+
+@app.get("/api/organisers/{organiser_id}/stats")
+def get_organiser_stats(conn: DBConnection, organiser_id: int):
+    logger.info(f"Attempting to retrieve organiser stats for user id: {organiser_id}")
+    with conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute(
+            """
+            WITH event_stats AS (
+                SELECT
+                    e.id,
+                    e.organiser_id,
+                    COUNT(r.*) AS attendees
+                FROM events AS e
+                LEFT JOIN rsvps AS r
+                ON e.id = r.event_id
+                GROUP BY e.id
+                ORDER BY e.id ASC
+            ),
+            organiser_stats AS (
+                SELECT
+                    u.id AS organiser_id,
+                    u.name,
+                    COUNT(e.*) AS total_events,
+                    ROUND(SUM(e.attendees) / COUNT(e.*), 1) AS avg_attendance,
+                    MAX(e.attendees) AS best_attended_count,
+                    RANK() OVER (ORDER BY COUNT(e.*) DESC) AS organiser_rank
+                FROM users AS u
+                LEFT JOIN event_stats AS e
+                ON u.id = e.organiser_id
+                GROUP BY u.id
+            )
+            SELECT *
+            FROM organiser_stats
+            WHERE organiser_id = %s;
+            """,
+            (organiser_id,),
+        )
+
+        organiser_stats = cur.fetchone()
+
+        if organiser_stats is None:
+            logger.error(f"No stats could be retrieved for user id: {organiser_id}")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Organiser not found"
+            )
+
+        return {"stats": organiser_stats}

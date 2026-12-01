@@ -869,3 +869,53 @@ def test_get_user_events_returns_error_401_for_expired_token(
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Token has expired"
+
+
+def test_get_organiser_stats_returns_expected_data(
+    client, mock_attendees_for_organiser_stats
+):
+    organiser_id = mock_attendees_for_organiser_stats["organiser_id"]
+    expected_response = {
+        "stats": {
+            "organiser_id": 1,
+            "name": "user1",
+            "total_events": 1,
+            "avg_attendance": 2.0,
+            "best_attended_count": 2,
+            "organiser_rank": 1,
+        }
+    }
+
+    response = client.get(
+        f"/api/organisers/{organiser_id}/stats",
+    )
+
+    assert response.status_code == 200
+    assert response.json() == expected_response
+
+
+def test_get_organiser_stats_returns_error_404_for_organiser_not_found(client):
+    response = client.get("/api/organisers/9999/stats")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Organiser not found"
+
+
+def test_get_organiser_stats_returns_error_400_for_non_int_organiser_id(client):
+    expected_response = {
+        "error": [
+            {
+                "type": "int_parsing",
+                "loc": ["path", "organiser_id"],
+                "msg": (
+                    "Input should be a valid integer, unable to parse string as an "
+                    "integer"
+                ),
+            }
+        ]
+    }
+
+    response = client.get("/api/organisers/abc/stats")
+
+    assert response.status_code == 400
+    assert response.json() == expected_response
