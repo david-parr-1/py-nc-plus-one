@@ -540,3 +540,20 @@ def mock_user_rsvps(rsvp_table_clean):
     yield mock_rsvps
 
     conn.rollback()
+
+
+@pytest.fixture(scope="function")
+def mock_attendees_for_organiser_stats(add_test_data):
+    conn = add_test_data
+    with conn.cursor() as cur:
+        cur.execute("DELETE FROM rsvps;")
+        cur.execute("DELETE FROM events WHERE id <> 1;")
+        execute_values(
+            cur,
+            "INSERT INTO rsvps (event_id, attendee_id) VALUES %s;",
+            [(1, 2), (1, 3)],
+        )
+
+    yield {"organiser_id": 1}
+
+    conn.rollback()
