@@ -26,12 +26,12 @@ class DBConfig:
             self.db_username = os.getenv("DB_USERNAME") or self.get_parameter_name(
                 "DB_USERNAME"
             )
-            self._db_secret_arn = os.getenv("DB_SECRET_ARN") or self.get_parameter_name(
-                "DB_SECRET_ARN"
-            )
-            self.db_password = os.getenv("DB_PASSWORD") or fetch_secret(
-                self._db_secret_arn
-            ).get("password")
+            self.db_password = os.getenv("DB_PASSWORD")
+            if self.db_password is None or self.db_password == "":
+                self._db_secret_arn = os.getenv(
+                    "DB_SECRET_ARN"
+                ) or self.get_parameter_name("DB_SECRET_ARN")
+                self.db_password = fetch_secret(self._db_secret_arn)["password"]
             logger.info("DB Configuration initialised successfully.")
 
         except (BotoCoreError, ClientError) as err:
