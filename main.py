@@ -551,7 +551,7 @@ def get_organiser_stats(conn: DBConnection, organiser_id: int):
                     u.id AS organiser_id,
                     u.name,
                     COUNT(e.*) AS total_events,
-                    ROUND(SUM(e.attendees) / COUNT(e.*), 1) AS avg_attendance,
+                    ROUND(AVG(e.attendees), 1) AS avg_attendance,
                     MAX(e.attendees) AS best_attended_count,
                     RANK() OVER (ORDER BY COUNT(e.*) DESC) AS organiser_rank
                 FROM users AS u
