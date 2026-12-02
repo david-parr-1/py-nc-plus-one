@@ -15,6 +15,10 @@ def get_db_connection() -> Generator[psycopg2.extensions.connection, None, None]
     is yielded for use elsewhere.
     """
 
+    # Initialise `conn` to `None` so that the cleanup in the `finally:` block can
+    # test if `conn` is `None` in the event that the database connection fails and,
+    # therefore, no object is assigned to `conn`.
+    conn = None
     try:
         config = DBConfig.get_config()
         logger.info("Attempting to connect to database...")
@@ -30,7 +34,7 @@ def get_db_connection() -> Generator[psycopg2.extensions.connection, None, None]
         yield conn
 
     finally:
-        if conn:
+        if conn is not None:
             conn.close()
 
 
