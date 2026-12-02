@@ -335,7 +335,7 @@ def create_event(
     with conn.cursor() as cur:
         cur.execute("SELECT 1 FROM venues WHERE id = %s;", (payload.venue_id,))
 
-        if cur.fetchone is None:
+        if cur.fetchone() is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="venue_id not found"
             )

@@ -475,6 +475,20 @@ def test_create_event_rejects_missing_field_in_payload(
     assert response.json() == expected_response
 
 
+def test_create_event_rejects_non_existent_venue(
+    client, mock_valid_token, mock_new_event
+):
+    invalid_mock_new_event = {**mock_new_event, "venue_id": 9999}
+    response = client.post(
+        "/api/events",
+        headers={"Authorization": f"Bearer {mock_valid_token}"},
+        json=invalid_mock_new_event,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "venue_id not found"
+
+
 def test_create_event_rejects_invalid_formats(client, mock_valid_token):
     payload = {
         "title": 12345,
