@@ -538,6 +538,35 @@ def test_create_event_rejects_invalid_formats(client, mock_valid_token):
     assert response.json() == expected_response
 
 
+def test_create_event_rejects_when_ends_at_before_starts_at(
+    client, mock_valid_token, mock_new_event
+):
+    invalid_mock_new_event = {
+        **mock_new_event,
+        "starts_at": datetime(2026, 1, 2, 9, 0, 0, tzinfo=UTC).isoformat(),
+        "ends_at": datetime(2026, 1, 1, 17, 0, 0, tzinfo=UTC).isoformat(),
+    }
+
+    expected_response = {
+        "error": [
+            {
+                "type": "value_error",
+                "loc": ["body"],
+                "msg": "Value error, ends_at must be later than starts_at",
+            }
+        ]
+    }
+
+    response = client.post(
+        "/api/events",
+        headers={"Authorization": f"Bearer {mock_valid_token}"},
+        json=invalid_mock_new_event,
+    )
+
+    assert response.status_code == 400
+    assert response.json() == expected_response
+
+
 def test_create_event_returns_error_401_for_invalid_token(
     client, mock_invalid_token, mock_new_event
 ):
