@@ -30,11 +30,6 @@ data "http" "myip" {
 
 data "aws_region" "current" {}
 
-resource "aws_security_group" "ec2_ssh_sg" {
-  name        = "ec2-ssh-sg${local.name_suffix}"
-  description = "Allows SSH traffic in from my IP only"
-}
-
 resource "aws_security_group" "ec2_http_sg" {
   name        = "ec2-http-sg${local.name_suffix}"
   description = "Allows HTTP traffic from any IP"
@@ -72,11 +67,7 @@ resource "aws_instance" "ec2_instance" {
   instance_type               = "t3.micro"
   iam_instance_profile        = aws_iam_instance_profile.ec2_instance_profile.name
   associate_public_ip_address = true
-  security_groups = [
-    aws_security_group.ec2_ssh_sg.name,
-    aws_security_group.ec2_http_sg.name
-  ]
-  key_name = "dp-key-pair"
+  security_groups = [aws_security_group.ec2_http_sg.name]
   user_data = templatefile("user_data.sh.tpl", {
     ssm_parameter_prefix      = "${local.ssm_path}"
     aws_region                = data.aws_region.current.region
@@ -162,7 +153,7 @@ resource "aws_vpc_security_group_ingress_rule" "app_db_from_ec2" {
 
 resource "aws_ssm_parameter" "jwt_secret" {
   name  = "${local.ssm_path}/JWT_SECRET"
-  type  = "String"
+  type  = "SecureString"
   value = var.jwt_secret
 }
 
