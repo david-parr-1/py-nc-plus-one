@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from psycopg2 import sql
 from psycopg2.extras import RealDictCursor
-from pydantic import BaseModel, StrictInt, field_validator
+from pydantic import BaseModel, StrictInt, field_validator, model_validator
 
 from auth.auth import create_access_token, get_user_id, hash_password, verify_password
 from db.connection import get_db_connection
@@ -44,6 +44,12 @@ class NewEvent(BaseModel):
             return datetime.fromisoformat(value)
         except ValueError:
             raise ValueError("must be a valid ISO 8601 datetime string")
+
+    @model_validator(mode="after")
+    def end_must_follow_start(self):
+        if self.ends_at <= self.starts_at:
+            raise ValueError("ends_at must be later than starts_at")
+        return self
 
 
 class UpdateEvent(BaseModel):
