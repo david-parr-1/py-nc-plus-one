@@ -44,6 +44,11 @@ at `/docs` when the service is running.
 Protected endpoints expect an `Authorization: Bearer <token>` header. Request
 validation errors are returned with status `400`.
 
+Event creation rejects unknown venue IDs and requires `ends_at` to be later than
+`starts_at`. The user-events endpoint uses the RSVP's timestamp as `rsvp_date`
+and ranks RSVPs by event start time; organiser statistics calculate average
+attendance across all of an organiser's events.
+
 ## Local development
 
 ### Prerequisites
@@ -71,7 +76,6 @@ DB_PORT=5433
 DB_NAME=nc_plus_one
 DB_USERNAME=nc_plus_one_user
 DB_PASSWORD=replace-with-a-local-password
-DB_SECRET_ARN=local-not-used
 
 JWT_SECRET=replace-with-a-long-random-secret
 JWT_EXPIRY_MINUTES=60
@@ -119,7 +123,7 @@ the configured prefix; the database password is read from Secrets Manager.
 | `DB_NAME` | Database name; otherwise read from SSM parameter `DB_NAME` |
 | `DB_USERNAME` | Database user; otherwise read from SSM parameter `DB_USERNAME` |
 | `DB_PASSWORD` | Local database password; on AWS, normally omitted in favor of Secrets Manager |
-| `DB_SECRET_ARN` | Optional Secrets Manager secret ARN; otherwise read from the matching SSM parameter |
+| `DB_SECRET_ARN` | Used to retrieve the RDS password when `DB_PASSWORD` is unset or empty; if not set directly, read from the matching SSM parameter |
 | `JWT_SECRET` | JWT signing secret; otherwise read from SSM parameter `JWT_SECRET` |
 | `JWT_EXPIRY_MINUTES` | Token lifetime in minutes; otherwise read from SSM |
 | `JWT_ALGORITHM` | JWT signing algorithm; otherwise read from SSM |
@@ -129,12 +133,11 @@ the configured prefix; the database password is read from Secrets Manager.
 | `PYTHONPATH` | Set by the EC2 service to the application directory; not normally needed locally |
 
 For local development, set the database and JWT values directly in `.env` as
-shown above. The local `DB_SECRET_ARN` placeholder prevents the current
-configuration from looking up that value in SSM when a local `DB_PASSWORD` is
-provided. For AWS access from a developer machine, use the AWS SDK's normal
-credential chain (for example, an AWS CLI profile) and set the appropriate
-`SSM_PARAMETER_PREFIX`. The EC2 instance uses its IAM role instead of static AWS
-credentials.
+shown above. `DB_PASSWORD` takes precedence, so a local password is used without
+looking up `DB_SECRET_ARN`. For AWS access from a developer machine, use the AWS
+SDK's normal credential chain (for example, an AWS CLI profile) and set the
+appropriate `SSM_PARAMETER_PREFIX`. The EC2 instance uses its IAM role instead
+of static AWS credentials.
 
 ## Tests and code checks
 
@@ -175,6 +178,7 @@ describes:
   application log
 - An EC2 startup script that installs dependencies, seeds the database and
   starts FastAPI as a systemd service
+- The JWT secret is stored in SSM as a `SecureString`
 
 The database has no final snapshot configured when Terraform destroys it.
 Destroying the stack therefore deletes its database data.
@@ -191,12 +195,9 @@ Use S3 protections appropriate for state (including encryption, versioning and
 blocking public access). Keep the state bucket and state file private: Terraform
 state can contain sensitive configuration values.
 
-The EC2 configuration also refers to an existing EC2 key pair named
-`dp-key-pair`. Create or change this key-pair reference for the target AWS
-account and region before applying. The current Terraform configuration defines
-an SSH security group but does not define an inbound SSH rule. Add a rule
-restricted to your IP if SSH access is needed; the instance is also configured
-for Session Manager.
+The EC2 instance uses Systems Manager Session Manager rather than a Terraform-
+configured SSH security group or EC2 key pair. Ensure the target AWS account
+provides Session Manager access to the instance role and user.
 
 ### Configure and apply Terraform
 
