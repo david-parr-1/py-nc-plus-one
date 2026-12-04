@@ -1,4 +1,4 @@
-# NC Plus One
+# Portfolio Project: NC Plus One
 
 NC Plus One is a portfolio project for managing events, venues, user accounts and
 event RSVPs. It is a Python REST API backed by PostgreSQL, with JWT-based
