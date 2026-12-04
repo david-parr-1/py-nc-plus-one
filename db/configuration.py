@@ -10,9 +10,41 @@ logger = get_logger(__name__)
 
 
 class DBConfig:
+    """
+    Environment configuration for connection to the database instance.
+
+    Defaults to locally-available environment variables if these exist. Attempts
+    to retrieve from AWS SSM parameter store if not.
+
+    Implements a singleton pattern to ensure a single database configuraton is
+    maintained.
+
+    Attributes:
+        `aws_region`: The AWS region to use when deploying or retrieving parameters
+            from AWS SSM parameter store.
+        `ssm_parameter_prefix`: The prefix used in SSM parameter paths for retrieval
+            of SSM parameters. Used to identify the AWS environment being deployed
+            to.
+        `db_host`: The host path of the database to be connected to.
+        `db_port`: The database host's port to connect to.
+        `db_name`: The name of the database to connect to.
+        `db_username`: The username to use when connecting to the database.
+        `db_password`: The password to use when connecting to the database.
+    """
+
     _instance: "DBConfig | None" = None
 
     def __init__(self) -> None:
+        """
+        Initialise `DBConfig` class with environment variables.
+
+        Defaults to locally-available environment variables if these exist. Attempts
+        to retrieve from AWS SSM parameter store if not.
+
+        Raises:
+            `BotoCoreError`: If connection to AWS was not successful.
+            `ClientError`: If AWS returned an error response.
+        """
         logger.info("Retrieving database configuration...")
         load_dotenv()
         try:
@@ -39,19 +71,67 @@ class DBConfig:
             raise
 
     def get_parameter_name(self, parameter: str) -> str:
+        """
+        Combine an AWS SSM parameter name with the correct SSM parameter prefix.
+
+        Args:
+            `parameter`: The name of the parameter to be combined.
+
+        Returns:
+            A string of the parameter name combined with the correct SSM parameter
+            prefix.
+        """
         return fetch_ssm_parameter(f"{self.ssm_parameter_prefix}/{parameter}")
 
     @classmethod
     def get_config(cls) -> "DBConfig":
+        """
+        Get the `DBConfig` instance.
+
+        Retrieves the `DBConfig` instance if it has already been initialised.
+        Initialises and returns `DBConfig` if it has not yet been
+        initialised.
+
+        Returns:
+            The `DBConfig` instance.
+        """
         if cls._instance is None:
             cls._instance = cls()
         return cls._instance
 
 
 class JWTConfig:
+    """
+    Configuration for use when creating JWT tokens.
+
+    Defaults to locally-available environment variables if these exist. Attempts
+    to retrieve from AWS SSM parameter store if not.
+
+    Implements a singleton pattern to ensure a single JWT configuraton is
+    maintained.
+
+    Attributes:
+        `ssm_parameter_prefix`: The prefix used in SSM parameter paths for retrieval
+            of SSM parameters. Used to identify the AWS environment being deployed
+            to.
+        `jwt_expiry_minutes`: The duration for the validity of any issued JWT token.
+        `jwt_algorithm`: The algorithm used to encode the JWT token.
+        `jwt_secret`: The secret key to be used when generating a JWT token.
+    """
+
     _instance: "JWTConfig | None" = None
 
     def __init__(self) -> None:
+        """
+        Initialise `JWTConfig` class with environment variables.
+
+        Defaults to locally-available environment variables if these exist. Attempts
+        to retrieve from AWS SSM parameter store if not.
+
+        Raises:
+            `BotoCoreError`: If connection to AWS was not successful.
+            `ClientError`: If AWS returned an error response.
+        """
         logger.info("Retrieving JWT configuration...")
         load_dotenv()
         try:
@@ -74,10 +154,30 @@ class JWTConfig:
             raise
 
     def get_parameter_name(self, parameter: str) -> str:
+        """
+        Combine an AWS SSM parameter name with the correct SSM parameter prefix.
+
+        Args:
+            `parameter`: The name of the parameter to be combined.
+
+        Returns:
+            A string of the parameter name combined with the correct SSM parameter
+            prefix.
+        """
         return fetch_ssm_parameter(f"{self.ssm_parameter_prefix}/{parameter}")
 
     @classmethod
     def get_config(cls) -> "JWTConfig":
+        """
+        Get the `JWTConfig` instance.
+
+        Retrieves the `JWTConfig` instance if it has already been initialised.
+        Initialises and returns `JWTConfig` if it has not yet been
+        initialised.
+
+        Returns:
+            The `JWTConfig` instance.
+        """
         if cls._instance is None:
             cls._instance = cls()
         return cls._instance

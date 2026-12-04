@@ -11,8 +11,14 @@ logger = get_logger(__name__)
 
 def get_db_connection() -> Generator[psycopg2.extensions.connection, None, None]:
     """
-    Establishes a connection to a database using credentials provided as arguments. The connection
-    is yielded for use elsewhere.
+    Establish and yield a connection to the database.
+
+    Uses the database configuration stored in the `DBConfig` class.
+
+    Yields the connection so it can be injected as a dependency into app endpoints.
+
+    Yields:
+        A psycopg2 connection object connected to the database using `DBConfig` parameters.
     """
 
     # Initialise `conn` to `None` so that the cleanup in the `finally:` block can
@@ -39,6 +45,14 @@ def get_db_connection() -> Generator[psycopg2.extensions.connection, None, None]
 
 
 def create_db_connection() -> connection:
+    """
+    Establish and return a connection to the database.
+
+    Uses the database configuration stored in the `DBConfig` class.
+
+    Returns:
+        A psycopg2 connection object connected to the database using `DBConfig` parameters.
+    """
     config = DBConfig.get_config()
     logger.info("Attempting to connect to database...")
     return psycopg2.connect(

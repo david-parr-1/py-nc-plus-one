@@ -32,8 +32,8 @@ def fetch_ssm_parameter(param_name: str, client: BaseClient = ssm_client) -> Any
     Fetch a stored parameter from the AWS parameter store.
 
     Args:
-        param_name: Parameter name of the stored parameter.
-        client (optional): An SSM client if not using the default `ssm_client`.
+        `param_name`: Parameter name of the stored parameter.
+        `client` (optional): An SSM client if not using the default `ssm_client`.
 
     Returns:
         The value of the stored parameter.
@@ -65,8 +65,8 @@ def fetch_secret(secret_id: str, client: BaseClient = secretsmanager_client) -> 
     Fetch a stored secret value from the AWS Secrets Manager.
 
     Args:
-        secret_id: The name of the stored secret.
-        client (Optional): A secrets manager client if not using the default
+        `secret_id`: The name of the stored secret.
+        `client` (Optional): A secrets manager client if not using the default
             `secrets_manager_client`.
 
     Returns:

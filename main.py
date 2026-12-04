@@ -17,17 +17,29 @@ app = FastAPI()
 
 
 class CredentialsRequest(BaseModel):
+    """
+    Credentials submitted when logging in.
+    """
+
     email: str
     password: str
 
 
 class NewUserRequest(BaseModel):
+    """
+    Account details submitted during registration.
+    """
+
     name: str
     email: str
     password: str
 
 
 class NewEvent(BaseModel):
+    """
+    Event details, with ISO 8601 start and end times in chronological order.
+    """
+
     title: str
     description: str
     starts_at: datetime
@@ -53,6 +65,10 @@ class NewEvent(BaseModel):
 
 
 class UpdateEvent(BaseModel):
+    """
+    Fields to update on an event; fields set to null are ignored.
+    """
+
     title: str | None = None
     description: str | None = None
     starts_at: datetime | None = None
@@ -97,11 +113,17 @@ def handle_request_validation_error(request: Request, exc: RequestValidationErro
 
 @app.get("/api/healthcheck")
 def healthcheck():
+    """
+    Report that the API is running.
+    """
     return {"detail": {"Healthcheck": "Running"}}
 
 
 @app.get("/api/events")
 def get_events(conn: DBConnection):
+    """
+    List events in start-time order with their venue names.
+    """
     logger.info("Getting all events...")
     with conn.cursor() as cur:
         cur.execute(
@@ -127,6 +149,9 @@ def get_events(conn: DBConnection):
 
 @app.get("/api/events/{event_id}")
 def get_event(event_id: int, conn: DBConnection):
+    """
+    Return an event and venue details, or 404 if the event does not exist.
+    """
     logger.info(f"Retrieving event id {event_id}...")
     with conn.cursor() as cur:
         cur.execute(
@@ -173,6 +198,11 @@ def login_user(
     payload: CredentialsRequest,
     conn: DBConnection,
 ):
+    """
+    Authenticate a user and return an access token.
+
+    Invalid credentials return 401.
+    """
     # Retrieve the user's hashed password from the users table to enable password
     # verification
     logger.info(f"Logging in user {payload.email}...")
@@ -204,6 +234,11 @@ def register_user(
     payload: NewUserRequest,
     conn: DBConnection,
 ):
+    """
+    Create an account and return its public details.
+
+    An existing email returns 409.
+    """
     logger.info(f"Attempting to register new user {payload.email}...")
     hashed_password = hash_password(payload.password)
     created_at = datetime.now(UTC)
@@ -242,6 +277,11 @@ def add_rsvp(
     event_id: int,
     user: int = Depends(get_user_id),
 ) -> dict[str, dict[str, Any]]:
+    """
+    Create an RSVP for the authenticated user.
+
+    A missing event returns 404; an existing RSVP returns 409.
+    """
     logger.info(f"Attempting to verify existence of event_id {event_id}...")
     with conn.cursor() as cur:
         cur.execute("SELECT * FROM events WHERE id = %s;", (event_id,))
@@ -290,6 +330,9 @@ def add_rsvp(
 
 @app.delete("/api/events/{event_id}/rsvp/me", status_code=status.HTTP_204_NO_CONTENT)
 def delete_rsvp(conn: DBConnection, event_id: int, user: int = Depends(get_user_id)):
+    """
+    Delete the authenticated user's RSVP, returning 404 if no RSVP exists.
+    """
     logger.info(
         f"Attempting to verify existence of RSVP for attendee_id: {user} and "
         f"event_id: {event_id}..."
@@ -336,6 +379,9 @@ def create_event(
     payload: NewEvent,
     user: int = Depends(get_user_id),
 ):
+    """
+    Create an event for the authenticated user; an unknown venue returns 400.
+    """
     # Verify that the venue_id in the JSON data exists in the venues table before
     # going any further.
     with conn.cursor() as cur:
@@ -387,6 +433,9 @@ def create_event(
 def get_event_for_organiser(
     event_id: int, conn: DBConnection, user: Annotated[int, Depends(get_user_id)]
 ) -> dict[str, Any]:
+    """
+    Load an event and ensure the authenticated user is its organiser.
+    """
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
             """
@@ -434,6 +483,11 @@ def update_event(
     event: EventForOrganiser,
     user: int = Depends(get_user_id),
 ):
+    """
+    Update an event owned by the authenticated user.
+
+    Empty updates and updates with invalid start/end times return 400.
+    """
     # The ends_at timestamp of the event must be later than the starts_at timestamp.
     starts_at = event["starts_at"] if payload.starts_at is None else payload.starts_at
     ends_at = event["ends_at"] if payload.ends_at is None else payload.ends_at
@@ -484,6 +538,9 @@ def update_event(
 
 @app.get("/api/events/{event_id}/attendees")
 def get_attendees(conn: DBConnection, event_id: int, event: EventForOrganiser):
+    """
+    List the attendees of an event; only its organiser may access this endpoint.
+    """
     logger.info(f"Attempting to retrieve list of attendees for event id: {event_id}")
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
@@ -507,6 +564,11 @@ def get_attendees(conn: DBConnection, event_id: int, event: EventForOrganiser):
 
 @app.get("/api/user/me/events")
 def get_user_events(conn: DBConnection, user: int = Depends(get_user_id)):
+    """
+    List events the authenticated user has RSVP'd to, in start-time order.
+
+    Each item includes the user's RSVP rank and total RSVP count.
+    """
     logger.info(
         f"Attempting to retrieve events that have been RSVP'd to for user id: {user}..."
     )
@@ -537,6 +599,11 @@ def get_user_events(conn: DBConnection, user: int = Depends(get_user_id)):
 
 @app.get("/api/organisers/{organiser_id}/stats")
 def get_organiser_stats(conn: DBConnection, organiser_id: int):
+    """
+    Return an organiser's event and attendance statistics.
+
+    Returns 404 if the user does not exist.
+    """
     logger.info(f"Attempting to retrieve organiser stats for user id: {organiser_id}")
     with conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute(
